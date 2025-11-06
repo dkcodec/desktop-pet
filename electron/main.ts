@@ -2,9 +2,15 @@ import { app, BrowserWindow, screen, globalShortcut } from "electron";
 import * as fs from "fs";
 import * as path from "path";
 import { setupWatcher } from "./watcher";
+import { toggleSettingsWindow } from "./settings";
+import { setupIPC } from "./ipc";
 
 let petWindow: BrowserWindow;
-let passThrough = true;
+
+// перезапуск приложения при изменении main-процесса
+try {
+  require("electron-reloader")(module);
+} catch {}
 
 app.whenReady().then(() => {
   const commandFile = path.join(app.getPath("temp"), "pet_command.txt");
@@ -23,27 +29,27 @@ app.whenReady().then(() => {
   petWindow = new BrowserWindow({
     width,
     x: 0,
-    y: height - 64,
-    height: 64,
+    y: height - 512,
+    height: 512,
     frame: false,
     transparent: true,
     resizable: false,
     alwaysOnTop: true,
     skipTaskbar: false,
     hasShadow: false,
-    focusable: false, // чтобы не перехватывал фокус
+    focusable: false,
+    backgroundColor: "#00000000",
     webPreferences: { nodeIntegration: true, contextIsolation: false },
   });
+
+  setupIPC(petWindow);
 
   // клики и скролл проходят сквозь окно
   petWindow.setIgnoreMouseEvents(true, { forward: true });
 
   // хоткей для вкл/выкл взаимодействия (например, Ctrl+Alt+P)
   globalShortcut.register("Control+Alt+P", () => {
-    passThrough = !passThrough;
-    petWindow.setIgnoreMouseEvents(passThrough, { forward: true });
-    // на время взаимодействия можно включить focusable (по желанию):
-    petWindow.setFocusable(!passThrough);
+    toggleSettingsWindow();
   });
 
   // __dirname корректно работает в CJS

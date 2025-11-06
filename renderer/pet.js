@@ -1,21 +1,38 @@
 const { ipcRenderer } = require("electron");
 
 // ---- НАСТРОЙКИ ----
-const SPRITE = 96; // размер гифки на экране (px)
-const SPEED_WALK = 50; // px/сек (реалистичная скорость ходьбы)
+let SPRITE = 96; // размер гифки на экране (px)
+let SPEED_WALK = 50; // px/сек (реалистичная скорость ходьбы)
 const RANDOM_EVENT_EVERY_MS = 10000; // раз в N мс кидаем “рандомное настроение”
 const EDGE_PADDING = 0; // отступ от краёв (если нужно)
 
 // ---- DOM ----
+const container = document.createElement("div");
+container.style.position = "absolute";
+container.style.left = "0px";
+container.style.bottom = "0px";
+container.style.width = SPRITE + "px";
+container.style.height = SPRITE + "px";
+container.style.pointerEvents = "none";
+document.body.appendChild(container);
+
 const img = document.createElement("img");
-img.style.position = "absolute";
-img.style.left = "0px";
-img.style.bottom = "0px";
-img.style.width = SPRITE + "px";
-img.style.height = SPRITE + "px";
+img.style.width = "100%";
+img.style.height = "100%";
 img.style.imageRendering = "pixelated";
-img.style.pointerEvents = "none"; // клики сквозь картинку
-document.body.appendChild(img);
+img.style.display = "block";
+container.appendChild(img);
+
+const overlay = document.createElement("div");
+overlay.style.position = "absolute";
+overlay.style.top = "0";
+overlay.style.left = "0";
+overlay.style.width = "100%";
+overlay.style.height = "100%";
+overlay.style.opacity = "0.3";
+overlay.style.pointerEvents = "none";
+overlay.style.backgroundColor = "transparent";
+container.appendChild(overlay);
 
 // ---- СПРАЙТЫ ----
 const actions = {
@@ -58,7 +75,7 @@ let limit = Math.max(0, window.innerWidth - SPRITE - EDGE_PADDING);
 window.addEventListener("resize", () => {
   limit = Math.max(0, window.innerWidth - SPRITE - EDGE_PADDING);
   x = Math.min(x, limit);
-  img.style.left = `${Math.round(x)}px`;
+  container.style.left = `${Math.round(x)}px`;
 });
 
 // Машина состояний с назначением анимации и скоростей
@@ -130,21 +147,19 @@ function tick(ts) {
   const dt = Math.min(0.05, (ts - lastTs) / 1000); // delta в секундах (кэп 50мс)
   lastTs = ts;
 
-  const speed = SPEED_WALK; // px/s
-
   if (state === State.RUN) {
     // горизонтальное перемещение
-    x += dir * speed * dt;
+    x += dir * SPEED_WALK * dt;
 
     // границы и разворот
     if (x <= 0) {
       x = 0;
       dir = 1;
-      img.style.transform = "scaleX(1)"; // смотрим вправо
+      container.style.transform = "scaleX(1)"; // смотрим вправо
     } else if (x >= limit) {
       x = limit;
       dir = -1;
-      img.style.transform = "scaleX(-1)"; // смотрим влево
+      container.style.transform = "scaleX(-1)"; // смотрим влево
     }
 
     // иногда немного подпрыгивать, чтобы было “живее”
@@ -159,20 +174,20 @@ function tick(ts) {
       vy += 600 * dt; // гравитация, px/s^2
       // визуально прыжок: меняем bottom через translateY
       const dy = Math.max(0, -vy * 0.1); // простая псевдо-парабола
-      img.style.bottom = `${Math.max(0, dy)}px`;
+      container.style.bottom = `${Math.max(0, dy)}px`;
       if (vy > 0 && Math.abs(dy) < 1) {
         vy = 0;
-        img.style.bottom = `0px`;
+        container.style.bottom = `0px`;
       }
     } else {
-      img.style.bottom = `0px`;
+      container.style.bottom = `0px`;
     }
   } else {
     // стоячие состояния: x не меняется, но разворот сохраняем (по желанию)
     // чтобы кот "смотрел" туда, куда шёл
   }
 
-  img.style.left = `${Math.round(x)}px`;
+  container.style.left = `${Math.round(x)}px`;
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
@@ -200,5 +215,33 @@ ipcRenderer.on("pet-action", (_, raw) => {
   setStateFromCommand(cmd);
 });
 
+ipcRenderer.on("pet-command", (_, cmd) => {
+  console.log("Command:", cmd);
+  setStateFromCommand(cmd);
+});
+
+ipcRenderer.on("pet-settings", (_, settings) => {
+  console.log("Settings:", settings);
+
+  // обновляем размер спрайта
+  if (settings.size) {
+    SPRITE = settings.size;
+    container.style.width = `${SPRITE}px`;
+    container.style.height = `${SPRITE}px`;
+    limit = Math.max(0, window.innerWidth - SPRITE - EDGE_PADDING);
+  }
+
+  // обновляем скорость
+  if (settings.speed) {
+    SPEED_WALK = 50 * settings.speed;
+  }
+
+  // обновляем цвет (оверлей)
+  if (settings.color) {
+    overlay.style.backgroundColor = "transparent";
+    img.style.filter = `drop-shadow(0 0 8px ${settings.color})`;
+  }
+});
+
 // на старте — смотрим вправо
-img.style.transform = "scaleX(1)";
+container.style.transform = "scaleX(1)";

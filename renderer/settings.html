@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Pet Settings</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <header class="header">
+            <button id="open-github">GitHub</button>
+            <button id="quit-app">Убрать кота</button>
+        </header>
+        <div class="container">
+            <h2>Настройки Тапочка</h2>
+            <p>(Кота зовут Тапочек)</p>
+            <section>
+                <h3>Команды</h3>
+                <div class="buttons">
+                    <button data-cmd="idle">Сидеть</button>
+                    <button data-cmd="happy">Прыгать</button>
+                    <button data-cmd="sleep">Спать</button>
+                    <button data-cmd="cough">БлЭ</button>
+                    <button data-cmd="clean">Умыться</button>
+                    <button data-cmd="run">Идти</button>
+                </div>
+            </section>
+
+            <section>
+                <h3>Внешность</h3>
+                <label
+                    >Размер:
+                    <input
+                        id="size"
+                        type="range"
+                        min="20"
+                        max="512"
+                        value="96"
+                    />
+                </label>
+                <label
+                    >Скорость:
+                    <input
+                        id="speed"
+                        type="range"
+                        min="0.5"
+                        max="5"
+                        step="0.1"
+                        value="1"
+                    />
+                    <p id="spee"></p>
+                </label>
+                <label style="display: flex; gap: 10px"
+                    >Аура:
+                    <input id="color" type="color" value="" />
+                    <button id="reset-aura">Убрать ауру</button>
+                </label>
+            </section>
+            <section>
+                <h3>Сброс</h3>
+                <button id="reset-all">Сбросить все на дефолт</button>
+            </section>
+        </div>
+
+        <script src="settings.js"></script>
+    </body>
+</html>
